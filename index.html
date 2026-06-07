@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Katak Pintar</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Nunito', sans-serif;
+      /* Background gradient yang lebih modern dan dinamis */
+      background: linear-gradient(-45deg, #1e3c72, #2a5298, #6dd5ed, #ffffff);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Elemen Mengambang Matematika di Background */
+    .math-particle {
+      position: absolute; color: rgba(255, 255, 255, 0.3);
+      font-weight: 900;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatUp 15s linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+    }
+
+    .app-container {
+      position: relative;
+      width: 100%; max-width: 1200px;
+      height: 100vh; max-height: 900px;
+      display: flex; flex-direction: column;
+      overflow: hidden; z-index: 10;
+    }
+
+    @media (min-width: 1024px) {
+      .app-container {
+        height: 90vh; border-radius: 40px;
+        box-shadow: 0 40px 80px rgba(0,0,0,0.3), inset 0 0 0 4px rgba(255,255,255,0.4);
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(16px);
+      }
+    }
+
+    /* Glassmorphism Panel */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+    }
+
+    /* Tombol 3D Modern */
+    .btn-3d {
+      border-radius: 20px; transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); 
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .btn-3d::after {
+      content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+      background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-25deg); animation: shine 4s infinite;
+    }
+    @keyframes shine { 0% { left: -100%; } 20% { left: 200%; } 100% { left: 200%; } }
+
+    .btn-3d-play {
+      background: linear-gradient(to bottom, #ff9a9e, #fecfef); border: 2px solid #ff758c; border-bottom: 8px solid #ff758c; color: #d80032;
+      text-shadow: 0px 1px 2px rgba(255,255,255,0.8);
+    }
+    .btn-3d-explore {
+      background: linear-gradient(to bottom, #4facfe, #00f2fe);
+      border: 2px solid #00c6fb; border-bottom: 8px solid #00c6fb; color: #013a63;
+      text-shadow: 0px 1px 2px rgba(255,255,255,0.8);
+    }
+    .btn-3d:hover { transform: translateY(-4px) scale(1.02); }
+    .btn-3d:active:not(:disabled) { transform: translateY(6px) scale(0.98); border-bottom-width: 2px; }
+    .btn-3d:disabled { cursor: not-allowed; opacity: 0.6; filter: grayscale(50%); transform: none; border-bottom-width: 8px; }
+
+    /* Elemen Angka */
+    .num-box {
+      background: white; border: 3px solid #b0bec5; border-radius: 10px;
+      font-weight: 900; color: #37474f; box-shadow: 0 4px 0 #90a4ae; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .num-box:hover, .num-box-active { 
+      transform: scale(1.2) translateY(-5px) !important; box-shadow: 0 8px 0 #90a4ae !important; 
+      border-color: #66bb6a !important; 
+      color: #2e7d32 !important; 
+      z-index: 10 !important;
+    }
+
+    .leaf-wrapper { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .leaf-active {
+      transform: scale(1.15) !important;
+      filter: drop-shadow(0 0 10px rgba(102,187,106,0.8)) !important; z-index: 5 !important;
+    }
+
+    /* Utilitas */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; cursor: grab; }
+    .hide-scrollbar:active { cursor: grabbing; }
+    .screen-overlay { background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(12px); }
+
+    @keyframes hopDirect {
+      0% { transform: translateY(0) scale(1) rotate(0deg); }
+      50% { transform: translateY(-120px) scale(1.15) rotate(5deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    @keyframes bounceInUp { 0% { opacity: 0; transform: translateY(40px) scale(0.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .animate-bounce-up { animation: bounceInUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+    .animate-pop-in { animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    @keyframes pulseGlow { 0%, 100% { text-shadow: 0 0 20px rgba(255,255,255,0.6); } 50% { text-shadow: 0 0 40px rgba(255,255,255,1); } }
+    .title-glow { animation: pulseGlow 2s infinite; }
+  </style>
+</head>
+<body>
+
+  <div class="fixed bottom-2 right-3 z-[9999] text-white bg-black/20 backdrop-blur-md px-3 py-1 rounded-lg text-sm font-bold pointer-events-none select-none tracking-wider shadow-lg border border-white/10">
+    nsrnanrby
+  </div>
+
+  <div id="mathParticles" class="absolute inset-0 z-0 overflow-hidden pointer-events-none"></div>
+
+  <audio id="bgmAudio" loop src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3"></audio>
+  <audio id="sfxJump" src="https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg"></audio>
+  <audio id="sfxCorrect" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+  <audio id="sfxWrong" src="https://actions.google.com/sounds/v1/cartoon/slip_and_slide.ogg"></audio>
+
+  <div class="app-container">
+    
+    <div id="coverScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-center screen-overlay text-center p-4 transition-all duration-500">
+      
+      <div class="mb-4 relative flex justify-center items-center w-full" style="animation: float 3s ease-in-out infinite;">
+        <div class="absolute bg-white/40 rounded-full blur-3xl w-48 h-48 animate-pulse z-0"></div>
+        <svg viewBox="0 0 100 100" class="w-48 h-48 drop-shadow-2xl relative z-10" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 75 Q 5 75 10 60 Q 20 50 30 65 Z" fill="#4caf50"/>
+          <path d="M85 75 Q 95 75 90 60 Q 80 50 70 65 Z" fill="#4caf50"/>
+          <ellipse cx="50" cy="65" rx="40" ry="30" fill="#66bb6a" />
+          <ellipse cx="50" cy="70" rx="30" ry="20" fill="#c8e6c9" />
+          <circle cx="32" cy="40" r="18" fill="#66bb6a" />
+          <circle cx="68" cy="40" r="18" fill="#66bb6a" />
+          <circle cx="32" cy="40" r="12" fill="white" />
+          <circle cx="68" cy="40" r="12" fill="white" />
+          <circle cx="32" cy="40" r="6" fill="#1e293b" />
+          <circle cx="68" cy="40" r="6" fill="#1e293b" />
+          <circle cx="30" cy="38" r="2" fill="white" />
+          <circle cx="66" cy="38" r="2" fill="white" />
+          <path d="M 40 65 Q 50 75 60 65" stroke="#1e293b" stroke-width="3" fill="transparent" stroke-linecap="round"/>
+          <circle cx="25" cy="60" r="5" fill="#f44336" opacity="0.6"/>
+          <circle cx="75" cy="60" r="5" fill="#f44336" opacity="0.6"/>
+        </svg>
+      </div>
+   
+      <div class="glass-panel p-8 md:p-14 rounded-[40px] border-4 border-white/60 animate-pop-in max-w-3xl w-full shadow-2xl relative overflow-hidden flex flex-col items-center">
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-green-400 via-teal-500 to-cyan-500"></div>
+        
+        <h1 class="text-5xl md:text-7xl text-[#1e3c72] font-900 mb-8 title-glow leading-tight tracking-tight text-center" style="font-family: 'Baloo 2', cursive;">
+          Katak Pintar <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-teal-400 drop-shadow-sm">Garis Bilangan</span>
+        </h1>
+        
+        <div class="flex flex-col md:flex-row gap-6 w-full justify-center">
+          <button onclick="startGame()" class="btn-3d btn-3d-play flex-1 text-2xl md:text-3xl px-8 py-5 font-bold flex items-center justify-center gap-3 w-full">
+            <i data-lucide="gamepad-2" class="w-8 h-8"></i> Main Kuis
+          </button>
+          <button onclick="startExplore()" class="btn-3d btn-3d-explore flex-1 text-2xl md:text-3xl px-8 py-5 font-bold flex items-center justify-center gap-3 w-full">
+            <i data-lucide="compass" class="w-8 h-8"></i> Jelajahi
+          </button>
+        </div>
+        
+        <button onclick="toggleInstructions()" class="mt-8 text-blue-800 font-bold text-lg hover:text-green-600 transition-colors flex items-center justify-center gap-2 border-b-2 border-transparent hover:border-green-500 pb-1">
+          <i data-lucide="help-circle" class="w-5 h-5"></i> Cara Bermain?
+        </button>
+      </div>
+    </div>
+
+    <div id="instructionsModal" class="absolute inset-0 z-[60] hidden flex-col items-center justify-center screen-overlay p-4 transition-all bg-black/40">
+      <div class="glass-panel p-8 md:p-10 rounded-[40px] max-w-2xl w-full relative animate-pop-in border-4 border-blue-300 shadow-2xl">
+        <button onclick="toggleInstructions()" class="absolute -top-4 -right-4 bg-red-500 text-white rounded-full p-3 hover:bg-red-600 hover:rotate-90 transition-all shadow-xl border-4 border-white">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <h2 class="text-4xl text-blue-800 font-900 mb-6 text-center" style="font-family: 'Baloo 2', cursive;">Cara Bermain</h2>
+        <div class="space-y-4 text-gray-800 font-semibold text-lg overflow-y-auto max-h-[60vh] pr-4">
+          <div class="bg-gradient-to-r from-pink-50 to-orange-50 p-6 rounded-2xl border-2 border-pink-200 shadow-sm">
+            <h3 class="text-pink-600 font-bold text-2xl mb-3 flex items-center gap-2"><i data-lucide="gamepad-2"></i> Mode Kuis</h3>
+            <ul class="list-disc pl-6 space-y-2">
+              <li>Terdapat 3 level menantang (Total 15 soal) tanpa soal berulang!</li>
+              <li>Perhatikan posisi awal katak yang sudah siap di angka pertama soal.</li>
+              <li>Pilih jawaban operasi hitung bilangan bulat yang tepat untuk membuat katak melompat ke hasil akhir.</li>
+            </ul>
+          </div>
+          <div class="bg-gradient-to-r from-cyan-50 to-blue-50 p-6 rounded-2xl border-2 border-cyan-200 shadow-sm">
+            <h3 class="text-cyan-600 font-bold text-2xl mb-3 flex items-center gap-2"><i data-lucide="compass"></i> Mode Jelajahi</h3>
+            <ul class="list-disc pl-6 space-y-2">
+              <li>Eksplorasi garis bilangan secara bebas.</li>
+              <li>Tentukan angka awal, operasi (+ atau -), dan jumlah langkah.</li>
+              <li>Klik "Lompat!" untuk melihat visualisasi pergerakannya.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameOverScreen" class="absolute inset-0 z-[70] hidden flex-col items-center justify-center screen-overlay text-center p-4 bg-white/50 backdrop-blur-md">
+      <div class="glass-panel p-6 md:p-10 rounded-[40px] max-w-4xl w-full border-8 border-green-400 animate-pop-in relative overflow-hidden flex flex-col max-h-[95vh]">
+        <h2 class="text-4xl md:text-5xl text-blue-800 font-900 mb-2" style="font-family: 'Baloo 2', cursive;">Luar Biasa!</h2>
+        <p class="text-gray-700 text-lg mb-4 font-bold">Kamu telah menyelesaikan semua tantangan.</p>
+        
+        <div class="bg-gradient-to-r from-green-100 to-teal-100 rounded-3xl p-4 md:p-6 mb-4 border-4 border-white shadow-inner max-w-sm mx-auto w-full">
+          <div class="text-gray-600 font-bold uppercase tracking-widest mb-1 text-sm">Skor Akhir</div>
+          <div id="finalScore" class="text-6xl font-900 text-green-600 drop-shadow-md">0</div>
+        </div>
+
+        <div class="bg-white/90 rounded-2xl p-4 border-2 border-gray-200 shadow-inner flex-grow overflow-y-auto hide-scrollbar mb-6 text-left relative">
+          <h3 class="text-blue-800 font-bold text-xl mb-3 sticky top-0 bg-white/90 pb-2 border-b-2 z-10 rounded-t-xl px-2">Riwayat & Pembahasan</h3>
+          <div id="reviewContainer" class="space-y-3 mt-2"></div>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row gap-4 justify-center mt-auto shrink-0">
+          <button onclick="playAgain()" class="btn-3d btn-3d-play flex-1 text-2xl px-6 py-4 font-bold flex justify-center items-center gap-3">
+            <i data-lucide="rotate-ccw" class="w-8 h-8"></i> MAIN LAGI
+          </button>
+          <button onclick="goHome()" class="btn-3d btn-3d-explore flex-1 text-2xl px-6 py-4 font-bold flex justify-center items-center gap-3">
+            <i data-lucide="home" class="w-8 h-8"></i> MENU
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <header class="w-full flex justify-between items-center p-4 md:p-6 z-10 shrink-0">
+      <div class="flex gap-4 items-center">
+        <button onclick="goHome()" title="Kembali ke Menu" class="w-14 h-14 rounded-2xl flex items-center justify-center text-white border-4 border-white/40 shadow-lg bg-pink-500 hover:bg-pink-600 hover:-translate-y-1 transition-all backdrop-blur-md">
+          <i data-lucide="arrow-left" class="w-7 h-7"></i>
+        </button>
+        <div id="quizHeaderInfo" class="flex flex-col gap-1 hidden animate-pop-in">
+          <div class="glass-panel border-2 border-blue-300 rounded-xl px-5 py-2 text-center shadow-sm">
+            <div class="text-xs font-900 text-gray-500 uppercase tracking-wider">Level <span id="levelText">1</span></div>
+            <div id="soalCounter" class="text-xl font-900 text-blue-700">Soal 1/5</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-full px-8 py-3 flex items-center justify-center shadow-md border-4 border-white/60 mx-4 hidden md:flex">
+        <div id="mainTitleDesktop" class="text-3xl font-900 text-blue-900 text-center tracking-wide" style="font-family: 'Baloo 2', cursive;">Mode Eksplorasi</div>
+      </div>
+
+      <div class="flex gap-3 items-center">
+        <div id="quizScoreBox" class="glass-panel border-2 border-pink-300 rounded-xl px-5 py-2 text-center shadow-sm hidden animate-pop-in mr-2">
+          <div class="text-xs font-900 text-gray-500 uppercase tracking-wider">Skor</div>
+          <div id="quizScore" class="text-xl font-900 text-pink-600">0</div>
+        </div>
+        <button onclick="toggleMusic()" id="btnMusic" class="w-14 h-14 rounded-2xl flex items-center justify-center text-white border-4 border-white/40 shadow-lg bg-cyan-400 hover:bg-cyan-500 hover:-translate-y-1 transition-all">
+          <i data-lucide="music" class="w-6 h-6"></i>
+        </button>
+        <button onclick="toggleSound()" id="btnSound" class="w-14 h-14 rounded-2xl flex items-center justify-center text-white border-4 border-white/40 shadow-lg bg-green-400 hover:bg-green-500 hover:-translate-y-1 transition-all">
+          <i data-lucide="volume-2" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </header>
+    
+    <div class="md:hidden flex justify-center px-4 z-10 shrink-0 mb-2">
+      <div class="glass-panel rounded-2xl px-6 py-2 shadow-sm border-2 border-white/60 w-full text-center">
+        <div id="mainTitleMobile" class="text-2xl font-900 text-blue-900" style="font-family: 'Baloo 2', cursive;">Mode Eksplorasi</div>
+      </div>
+    </div>
+
+    <div class="flex-grow flex flex-col justify-end relative w-full overflow-hidden shrink-0 min-h-[300px]">
+      <div class="w-full h-full overflow-x-auto hide-scrollbar flex items-center cursor-grab" id="scrollContainer">
+        <div class="relative mx-auto px-12" id="numberLineContainer" style="min-width: 1200px; height: 350px;">
+          <div class="absolute top-[170px] left-0 w-full h-[12px] bg-gradient-to-b from-[#8d6e63] to-[#5d4037] border-y-2 border-[#4e342e] rounded-full shadow-lg z-0" style="transform: translateY(-50%);"></div>
+          <div id="numberLine" class="absolute top-0 left-0 w-full h-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="w-full md:px-8 md:pb-8 z-20 shrink-0">
+      <div class="bg-white/85 backdrop-blur-xl w-full p-6 md:p-8 md:rounded-[40px] shadow-[0_-10px_40px_rgba(0,0,0,0.1)] md:border-4 md:border-white/60 relative">
+        <div class="max-w-5xl mx-auto flex flex-col gap-6 relative">
+          
+          <div id="quizPanel" class="hidden animate-bounce-up">
+            <div id="quizOptions" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"></div>
+          </div>
+
+          <div id="explorePanel" class="hidden animate-bounce-up">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6 bg-cyan-50/50 p-4 md:p-2 rounded-3xl border-2 border-cyan-200 shadow-sm">
+              <div class="flex items-center gap-3 bg-white p-3 md:p-4 rounded-2xl shadow-sm border border-gray-100">
+                <i data-lucide="settings-2" class="text-cyan-500 hidden md:block"></i>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-gray-500 uppercase">Batas Kiri</span>
+                  <input type="number" id="expMin" value="-10" class="w-16 text-center font-900 text-lg border-b-2 border-cyan-300 focus:outline-none focus:border-cyan-600 bg-transparent">
+                </div>
+                <span class="font-bold text-gray-400">↔</span>
+                <div class="flex flex-col">
+                  <span class="text-xs font-bold text-gray-500 uppercase">Batas Kanan</span>
+                  <input type="number" id="expMax" value="10" class="w-16 text-center font-900 text-lg border-b-2 border-cyan-300 focus:outline-none focus:border-cyan-600 bg-transparent">
+                </div>
+                <button onclick="updateExploreLine()" class="ml-2 bg-cyan-100 text-cyan-700 hover:bg-cyan-200 p-2 rounded-xl transition shadow-sm" title="Terapkan Rentang"><i data-lucide="refresh-cw"></i></button>
+              </div>
+
+              <div class="flex flex-wrap items-end justify-center gap-4 flex-grow">
+                <div class="flex flex-col bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                  <label class="text-xs font-bold text-blue-800 uppercase mb-1 text-center">Angka Awal</label>
+                  <input type="number" id="expStart" value="0" class="w-20 text-center font-900 text-2xl p-1 rounded-xl bg-blue-50 border-2 border-transparent focus:border-blue-400 focus:outline-none">
+                </div>
+                <div class="flex flex-col bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                  <label class="text-xs font-bold text-blue-800 uppercase mb-1 text-center">Operasi</label>
+                  <select id="expOp" class="w-20 text-center font-900 text-2xl p-1 rounded-xl bg-orange-50 border-2 border-transparent focus:border-orange-400 focus:outline-none cursor-pointer appearance-none">
+                    <option value="+"> + </option>
+                    <option value="-"> - </option>
+                  </select>
+                </div>
+                <div class="flex flex-col bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                  <label class="text-xs font-bold text-blue-800 uppercase mb-1 text-center">Langkah</label>
+                  <input type="number" id="expStep" value="3" class="w-20 text-center font-900 text-2xl p-1 rounded-xl bg-green-50 border-2 border-transparent focus:border-green-400 focus:outline-none">
+                </div>
+                <button onclick="executeExploreJump()" class="btn-3d btn-3d-explore px-8 py-4 text-2xl font-900 h-[76px] flex items-center justify-center shadow-md">
+                  LOMPAT!
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="feedbackArea" class="hidden absolute bottom-[calc(100%+20px)] left-0 w-full z-30"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+    // Setup Partikel Background
+    const mathSymbols = ['+', '-', '×', '÷', '=', '%', '>', '<', '±'];
+    const particleContainer = document.getElementById('mathParticles');
+    for(let i=0; i<20; i++) {
+        let el = document.createElement('div');
+        el.className = 'math-particle';
+        el.innerText = mathSymbols[Math.floor(Math.random() * mathSymbols.length)];
+        el.style.left = `${Math.random() * 100}%`;
+        el.style.animationDelay = `${Math.random() * 15}s`;
+        el.style.animationDuration = `${10 + Math.random() * 10}s`;
+        el.style.fontSize = `${1.5 + Math.random() * 2}rem`;
+        particleContainer.appendChild(el);
+    }
+
+    let musicOn = false; let soundOn = true;
+    const audioBGM = document.getElementById('bgmAudio');
+    const audioJump = document.getElementById('sfxJump');
+    const audioCorrect = document.getElementById('sfxCorrect');
+    const audioWrong = document.getElementById('sfxWrong');
+    audioBGM.volume = 0.2; audioJump.volume = 0.8;
+    function toggleMusic() {
+      musicOn = !musicOn;
+      const btn = document.getElementById('btnMusic');
+      if (musicOn) { 
+        audioBGM.play().catch(e => console.log(e)); 
+        btn.classList.replace('bg-slate-400', 'bg-cyan-400');
+        btn.innerHTML = '<i data-lucide="music" class="w-6 h-6"></i>';
+      } else { 
+        audioBGM.pause(); 
+        btn.classList.replace('bg-cyan-400', 'bg-slate-400');
+        btn.innerHTML = '<i data-lucide="music" class="w-6 h-6 opacity-50"></i>';
+      }
+      lucide.createIcons();
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      const btn = document.getElementById('btnSound');
+      if (soundOn) { 
+        btn.classList.replace('bg-slate-400', 'bg-green-400'); 
+        btn.innerHTML = '<i data-lucide="volume-2" class="w-6 h-6"></i>'; 
+        playSound(audioJump);
+      } else { 
+        btn.classList.replace('bg-green-400', 'bg-slate-400'); 
+        btn.innerHTML = '<i data-lucide="volume-x" class="w-6 h-6 opacity-50"></i>';
+      }
+      lucide.createIcons();
+    }
+
+    function playSound(audio) { 
+      if (soundOn && audio) { 
+        audio.currentTime = 0;
+        audio.play().catch(e=>console.log(e)); 
+      } 
+    }
+
+    let currentMode = 'none';
+    function toggleInstructions() {
+      const modal = document.getElementById('instructionsModal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function setTitle(text) {
+      document.getElementById('mainTitleDesktop').innerHTML = text;
+      document.getElementById('mainTitleMobile').innerHTML = text;
+    }
+
+    function goHome() {
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.remove('flex');
+      document.getElementById('coverScreen').classList.remove('opacity-0', 'pointer-events-none');
+      document.getElementById('quizPanel').classList.add('hidden');
+      document.getElementById('explorePanel').classList.add('hidden');
+      document.getElementById('feedbackArea').classList.add('hidden');
+      document.getElementById('quizHeaderInfo').classList.add('hidden');
+      document.getElementById('quizScoreBox').classList.add('hidden');
+      document.getElementById('numberLine').innerHTML = '';
+      currentMode = 'none';
+      askedQuestions.clear(); 
+    }
+
+    const lotusLeafSVG = `<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" style="width:75px; height:55px; drop-shadow: 0 5px 4px rgba(0,0,0,0.2);">
+      <path d="M50 80 C80 80, 100 60, 100 40 C100 20, 80 0, 50 0 C20 0, 0 20, 0 40 C0 60, 20 80, 50 80 Z" fill="#66bb6a" stroke="#2e7d32" stroke-width="3"/>
+      <path d="M50 40 L50 80" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M50 40 L15 65" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M50 40 L85 65" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M50 40 L20 15" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M50 40 L80 15" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M40 80 L50 40 L60 80 Z" fill="#b3e5fc"/>
+    </svg>`;
+    const flowerSVG = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" style="width:40px; height:40px; drop-shadow: 0 4px 4px rgba(0,0,0,0.3);">
+      <path d="M20 5 C25 15, 35 20, 20 35 C5 20, 15 15, 20 5 Z" fill="#f48fb1"/>
+      <path d="M20 10 C30 15, 30 30, 20 35 C10 30, 10 15, 20 10 Z" fill="#e91e63"/>
+      <circle cx="20" cy="20" r="5" fill="#ffeb3b"/>
+    </svg>`;
+    let currentLineData = { min: -10, max: 10, nums: [] };
+    function calculateContainerWidth(min, max) {
+      const totalNums = max - min + 1;
+      const spacingPerNum = 100;
+      return Math.max(1200, totalNums * spacingPerNum);
+    }
+
+    function updateHighlight(currentVal) {
+      document.querySelectorAll('.num-box').forEach(el => el.classList.remove('num-box-active'));
+      document.querySelectorAll('.leaf-wrapper').forEach(el => el.classList.remove('leaf-active'));
+
+      let currentNumBox = document.getElementById(`num-${currentVal}`);
+      if(currentNumBox) currentNumBox.classList.add('num-box-active');
+      
+      let currentLeaf = document.getElementById(`leaf-${currentVal}`);
+      if(currentLeaf) currentLeaf.classList.add('leaf-active');
+    }
+
+    function renderLineBase(min, max, drawOperation = null) {
+      const container = document.getElementById('numberLine');
+      const containerWrapper = document.getElementById('numberLineContainer');
+      const nums = [];
+      
+      if (drawOperation) {
+        min = Math.min(min, drawOperation.start, drawOperation.end);
+        max = Math.max(max, drawOperation.start, drawOperation.end);
+        if (drawOperation.end === min) min -= 1;
+        if (drawOperation.end === max) max += 1;
+      }
+
+      currentLineData = { min, max, nums };
+      for (let i = min; i <= max; i++) nums.push(i);
+      const total = nums.length;
+      
+      containerWrapper.style.minWidth = `${calculateContainerWidth(min, max)}px`;
+      let html = '';
+      
+      let frogPosIndex = nums.indexOf(drawOperation ? drawOperation.start : 0);
+      if(frogPosIndex === -1) frogPosIndex = Math.floor(total/2);
+      let frogStartPct = (frogPosIndex / (total - 1)) * 100;
+      nums.forEach((n, i) => {
+        const pct = (i / (total - 1)) * 100;
+        const animDelay = (i * 0.02) + 's';
+        
+        // Kayu Ticks
+        html += `<div style="position:absolute; left:${pct}%; top:170px; width:6px; height:32px; background:#4e342e; transform:translate(-50%, -50%); z-index:1; border-radius: 3px; box-shadow: inset 1px 0 rgba(255,255,255,0.2);"></div>`;
+        
+        // Daun Teratai
+        html += `<div style="position:absolute; left:${pct}%; top:170px; transform:translate(-50%, -50%); z-index:2;">
+                  <div id="leaf-${n}" class="leaf-wrapper animate-pop-in flex justify-center items-center" style="animation-delay: ${animDelay}; cursor:pointer;">
+                    ${lotusLeafSVG}
+                  </div>
+                 </div>`;
+                 
+        // Angka Box
+        html += `<div style="position:absolute; left:${pct}%; top:220px; transform:translateX(-50%); z-index:2;">
+                  <div id="num-${n}" class="num-box flex items-center justify-center animate-pop-in cursor-default" style="width: 50px; height: 35px; font-size: 18px; animation-delay: ${animDelay};">
+                    ${n}
+                  </div>
+                </div>`;
+        
+        // Bunga
+        if(drawOperation && n === drawOperation.end && n !== drawOperation.start) {
+           html += `<div class="animate-float" style="position:absolute; left:${pct}%; top:155px; transform:translate(-50%, -50%); z-index:4;">${flowerSVG}</div>`;
+        }
+      });
+
+      // Katak
+      html += `
+        <div id="frogChar" class="absolute z-30 flex flex-col justify-end items-center" style="left:${frogStartPct}%; top:155px; transform: translate(-50%, -100%); width: 80px; height: 80px;">
+          <div id="frogInner" class="text-[65px] origin-bottom leading-none flex items-end justify-center" style="filter: drop-shadow(0 8px 6px rgba(0,0,0,0.3));">🐸</div>
+        </div>`;
+        
+      container.innerHTML = html;
+      
+      let initialFrogVal = nums[frogPosIndex];
+      setTimeout(() => updateHighlight(initialFrogVal), 50);
+      
+      if (drawOperation && drawOperation.start !== drawOperation.end) {
+         setTimeout(() => {
+          executeDirectHop(drawOperation.end, nums);
+        }, 400);
+      }
+    }
+
+    function executeDirectHop(endTarget, nums) {
+      const frogWrapper = document.getElementById('frogChar');
+      const frogInner = document.getElementById('frogInner');
+      
+      let endIdx = nums.indexOf(endTarget);
+      if(endIdx === -1) endIdx = nums.indexOf(0);
+      
+      let pct = (endIdx / (nums.length - 1)) * 100;
+      playSound(audioJump);
+      frogWrapper.style.transition = 'left 0.8s ease-in-out';
+      frogWrapper.style.left = `${pct}%`;
+
+      frogInner.style.animation = 'none';
+      void frogInner.offsetWidth;
+      frogInner.style.animation = 'hopDirect 0.8s ease-in-out forwards';
+      
+      scrollToCenter(endTarget, nums[0], nums[nums.length-1]);
+      setTimeout(() => {
+        updateHighlight(endTarget);
+      }, 700);
+    }
+
+    function scrollToCenter(targetVal, totalRangeStart, totalRangeEnd) {
+      const container = document.getElementById('scrollContainer');
+      const numLine = document.getElementById('numberLineContainer');
+      const range = totalRangeEnd - totalRangeStart;
+      const targetPct = ((targetVal - totalRangeStart) / range) * 100;
+      const scrollPos = (numLine.offsetWidth * (targetPct / 100)) - (container.offsetWidth / 2);
+      container.scrollTo({ left: scrollPos, behavior: 'smooth' });
+    }
+
+    function startExplore() {
+      currentMode = 'explore';
+      document.getElementById('coverScreen').classList.add('opacity-0', 'pointer-events-none');
+      document.getElementById('explorePanel').classList.remove('hidden');
+      setTitle('Eksplorasi Bebas');
+      if(musicOn && audioBGM.paused) audioBGM.play();
+      
+      document.getElementById('feedbackArea').classList.add('hidden');
+      updateExploreLine();
+    }
+
+    function updateExploreLine() {
+      const min = parseInt(document.getElementById('expMin').value) || -10;
+      const max = parseInt(document.getElementById('expMax').value) || 10;
+      if (min >= max) { alert("Angka minimum harus lebih kecil dari maksimum!"); return; }
+      renderLineBase(min, max);
+      scrollToCenter(0, min, max);
+      document.getElementById('feedbackArea').classList.add('hidden');
+    }
+
+    function executeExploreJump() {
+      const min = parseInt(document.getElementById('expMin').value) || -10;
+      const max = parseInt(document.getElementById('expMax').value) || 10;
+      const start = parseInt(document.getElementById('expStart').value) || 0;
+      const op = document.getElementById('expOp').value;
+      const step = parseInt(document.getElementById('expStep').value) || 0;
+      
+      const end = op === '+' ? start + step : start - step;
+      renderLineBase(min, max, { start, end });
+
+      let stepVal = op === '+' ? step : -step;
+      let arah = stepVal > 0 ? 'kanan (maju)' : stepVal < 0 ? 'kiri (mundur)' : 'diam';
+      let langkahAbs = Math.abs(stepVal);
+      let bStr = step < 0 ? `(${step})` : `${step}`;
+      
+      const fbArea = document.getElementById('feedbackArea');
+      fbArea.innerHTML = `
+        <div class="mx-auto max-w-2xl bg-white/95 p-5 rounded-3xl shadow-xl border-l-[12px] border-cyan-400 animate-bounce-up backdrop-blur-md">
+          <h3 class="font-900 text-2xl text-blue-800 mb-1">Hasil: ${start} ${op} ${bStr} = ${end}</h3>
+          <p class="text-base text-gray-700 font-bold leading-relaxed">Penjelasan: Mulai di <span class="bg-cyan-100 px-2 py-0.5 rounded text-cyan-700">${start}</span>, melompat sejauh <span class="bg-orange-100 px-2 py-0.5 rounded text-orange-700">${langkahAbs} langkah ke ${arah}</span>. Berhenti di <span class="bg-green-100 px-2 py-0.5 rounded text-green-700">${end}</span>.</p>
+        </div>
+      `;
+      fbArea.classList.remove('hidden');
+    }
+
+    // STATE KUIS & RIWAYAT
+    let totalScore = 0;
+    let globalQuestionCount = 0;
+    const questionsPerLevel = 5;
+    let currentQuiz = null;
+    let quizHistory = [];
+    let askedQuestions = new Set(); 
+
+    function startGame() {
+      currentMode = 'quiz';
+      document.getElementById('coverScreen').classList.add('opacity-0', 'pointer-events-none');
+      document.getElementById('quizPanel').classList.remove('hidden');
+      document.getElementById('quizHeaderInfo').classList.remove('hidden');
+      document.getElementById('quizScoreBox').classList.remove('hidden');
+      if(musicOn && audioBGM.paused) audioBGM.play();
+      
+      totalScore = 0; 
+      globalQuestionCount = 0;
+      quizHistory = [];
+      askedQuestions.clear();
+      document.getElementById('quizScore').textContent = '0';
+      generateNextQuiz();
+    }
+
+    function playAgain() {
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.remove('flex');
+      startGame();
+    }
+
+    function getLevelInfo() {
+      if (globalQuestionCount < questionsPerLevel) return { level: 1, range: 10, name: "Mudah" };
+      if (globalQuestionCount < questionsPerLevel * 2) return { level: 2, range: 15, name: "Sedang" };
+      return { level: 3, range: 20, name: "Sulit" };
+    }
+
+    function renderReview() {
+      const reviewContainer = document.getElementById('reviewContainer');
+      reviewContainer.innerHTML = quizHistory.map((item, index) => `
+        <div class="flex flex-col sm:flex-row justify-between sm:items-center p-3 rounded-xl ${item.isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}">
+          <div class="flex items-center gap-3 mb-2 sm:mb-0">
+            <span class="font-900 ${item.isCorrect ? 'text-green-600' : 'text-red-600'}">${index + 1}.</span>
+            <span class="text-gray-800 text-lg font-bold">${item.q} = ${item.userAns}</span>
+          </div>
+         
+          <div>
+            ${item.isCorrect
+              ? `<span class="inline-flex items-center gap-1 bg-green-200 text-green-800 px-3 py-1 rounded-lg text-sm font-bold"><i data-lucide="check" class="w-4 h-4"></i> Benar</span>`
+              : `<span class="inline-flex items-center gap-1 bg-red-200 text-red-800 px-3 py-1 rounded-lg text-sm font-bold"><i data-lucide="x" class="w-4 h-4"></i> Salah (Kunci: ${item.correctAns})</span>`
+            }
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function generateNextQuiz() {
+      if (globalQuestionCount >= questionsPerLevel * 3) {
+        document.getElementById('finalScore').textContent = totalScore;
+        renderReview();
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+        document.getElementById('gameOverScreen').classList.add('flex');
+        return;
+      }
+
+      const fbArea = document.getElementById('feedbackArea');
+      fbArea.classList.add('hidden'); fbArea.innerHTML = '';
+      const lvlInfo = getLevelInfo();
+      document.getElementById('levelText').textContent = `${lvlInfo.level} (${lvlInfo.name})`;
+      document.getElementById('soalCounter').textContent = `Soal ${(globalQuestionCount % questionsPerLevel) + 1}/${questionsPerLevel}`;
+      let a, b, operator, answer, bStr, q;
+      let isUnique = false;
+      let safetyCounter = 0;
+      while (!isUnique && safetyCounter < 100) {
+        if (lvlInfo.level === 1) {
+          a = Math.floor(Math.random() * 6);
+          b = Math.floor(Math.random() * 5); operator = Math.random() > 0.3 ? '+' : '-';
+        } else if (lvlInfo.level === 2) {
+          a = Math.floor(Math.random() * 15) - 7;
+          b = Math.floor(Math.random() * 11) - 5; operator = Math.random() > 0.5 ? '+' : '-';
+        } else {
+          a = Math.floor(Math.random() * 21) - 10;
+          b = Math.floor(Math.random() * 21) - 10; operator = Math.random() > 0.5 ? '+' : '-';
+        }
+
+        bStr = b < 0 ? `(${b})` : `${b}`;
+        q = `${a} ${operator} ${bStr}`;
+        
+        if (!askedQuestions.has(q)) {
+            isUnique = true;
+            askedQuestions.add(q);
+        }
+        safetyCounter++;
+      }
+
+      answer = operator === '+' ? (a + b) : (a - b);
+      let options = [answer];
+      while(options.length < 4) {
+        let rand = answer + (Math.floor(Math.random() * 15) - 7);
+        if (!options.includes(rand)) options.push(rand);
+      }
+
+      currentQuiz = { a, b, operator, answer, q, options: options, answered: false, range: lvlInfo.range };
+      setTitle(`Pecahkan: <span class="text-pink-600 bg-white/90 px-4 py-1 rounded-xl shadow-inner border border-pink-100">${currentQuiz.q} = ?</span>`);
+      
+      renderLineBase(-currentQuiz.range, currentQuiz.range, { start: currentQuiz.a, end: currentQuiz.a });
+      scrollToCenter(currentQuiz.a, -currentQuiz.range, currentQuiz.range);
+      
+      const area = document.getElementById('quizOptions');
+      const shuffled = [...currentQuiz.options].sort(() => Math.random() - 0.5);
+      area.innerHTML = shuffled.map(o => `
+        <button class="btn-3d btn-3d-explore flex items-center justify-center font-900 text-4xl py-6" onclick="answerQuiz(${o}, this)">
+          ${o}
+        </button>
+      `).join('');
+    }
+
+    function answerQuiz(val, btnEl) {
+      if (currentQuiz.answered) return;
+      currentQuiz.answered = true; 
+      globalQuestionCount++;
+      document.querySelectorAll('#quizOptions .btn-3d').forEach(btn => btn.disabled = true);
+      const correct = (val === currentQuiz.answer);
+      quizHistory.push({
+        q: currentQuiz.q,
+        userAns: val,
+        correctAns: currentQuiz.answer,
+        isCorrect: correct
+      });
+      if (correct) {
+        totalScore += 100; playSound(audioCorrect);
+        btnEl.style.background = 'linear-gradient(to bottom, #66bb6a, #388e3c)';
+        btnEl.style.borderColor = '#1b5e20'; btnEl.style.color = 'white';
+      } else {
+        playSound(audioWrong);
+        btnEl.style.background = 'linear-gradient(to bottom, #ef5350, #c62828)';
+        btnEl.style.borderColor = '#b71c1c'; btnEl.style.color = 'white';
+        document.querySelectorAll('#quizOptions .btn-3d').forEach(b => {
+          if(parseInt(b.innerText) === currentQuiz.answer) {
+             b.style.background = 'linear-gradient(to bottom, #81c784, #4caf50)';
+             b.style.border = '4px dashed white'; b.style.color = 'white';
+          }
+        });
+      }
+      
+      document.getElementById('quizScore').textContent = totalScore;
+      let stepVal = currentQuiz.operator === '+' ? currentQuiz.b : -currentQuiz.b;
+      let arah = stepVal > 0 ?
+      'kanan (maju)' : stepVal < 0 ? 'kiri (mundur)' : 'diam';
+      let langkahAbs = Math.abs(stepVal);
+      let penjelasan = `Penjelasan: Mulai di <span class="text-blue-700 bg-blue-50 px-1 rounded">${currentQuiz.a}</span>, melompat <span class="text-pink-700 bg-pink-50 px-1 rounded">${langkahAbs} langkah ke ${arah}</span>. Berhenti di <span class="text-green-700 bg-green-50 px-1 rounded">${currentQuiz.answer}</span>.`;
+      
+      const fbArea = document.getElementById('feedbackArea');
+      fbArea.innerHTML = `
+        <div class="mx-auto max-w-4xl bg-white/95 p-5 md:p-6 rounded-[30px] shadow-2xl border-t-[10px] flex flex-col md:flex-row items-center justify-between ${correct ? 'border-green-400' : 'border-red-400'} animate-bounce-up gap-5 backdrop-blur-xl">
+          <div class="w-full text-left">
+            <h3 class="font-900 text-2xl mb-1 flex items-center gap-2 ${correct ? 'text-green-600' : 'text-red-600'}">
+              <i data-lucide="${correct ? 'check-circle' : 'x-circle'}" class="w-7 h-7"></i>
+             
+              ${correct ? 'Tepat Sekali!' : 'Kurang Tepat!'}
+            </h3>
+            <p class="text-lg text-gray-700 font-bold leading-relaxed bg-gray-50/80 p-2 rounded-xl border border-gray-100">${penjelasan}</p>
+          </div>
+          <button onclick="generateNextQuiz()" class="w-full md:w-auto px-8 py-4 bg-gradient-to-b from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 text-white font-900 rounded-2xl shadow-md transition-all transform hover:scale-105 active:scale-95 text-xl whitespace-nowrap flex items-center justify-center gap-2 border-b-4 border-blue-800">
+            Lanjut <i data-lucide="arrow-right-circle" class="w-6 h-6"></i>
+          </button>
+        </div>
+      `;
+      fbArea.classList.remove('hidden');
+      lucide.createIcons();
+
+      renderLineBase(currentLineData.min, currentLineData.max, { start: currentQuiz.a, end: currentQuiz.answer });
+    }
+  </script>
+</body>
+</html>
